@@ -582,30 +582,81 @@ export function OfferBuilder({ offer }: { offer?: OfferDetail }) {
             <SectionHeading
               id="compensation-step"
               title="Compensation"
-              description="State the annual CTC and monthly gross, then break the monthly gross into named components."
+              description="State fixed monthly/annual compensation, optionally break it into components, and choose whether to apply the fresher training & increment policy."
             />
             <div className="grid gap-x-5 sm:grid-cols-2 lg:grid-cols-3">
-              <Field label="Annual CTC (INR)" htmlFor="annual-ctc" error={form.formState.errors.compensation?.annual_ctc?.message} required>
-                <Input id="annual-ctc" type="number" min={1} step={1000} inputMode="decimal" {...form.register("compensation.annual_ctc")} />
+              <Field
+                label="Annual CTC (INR)"
+                htmlFor="annual-ctc"
+                error={form.formState.errors.compensation?.annual_ctc?.message}
+                hint={
+                  form.watch("training_policy.enabled")
+                    ? `Optional under training policy · ${formatINR(Number(compensation?.annual_ctc) || 0)}`
+                    : formatINR(Number(compensation?.annual_ctc) || 0)
+                }
+                required={!form.watch("training_policy.enabled")}
+              >
+                <Input
+                  id="annual-ctc"
+                  type="number"
+                  min={form.watch("training_policy.enabled") ? 0 : 1}
+                  step={1000}
+                  inputMode="decimal"
+                  {...form.register("compensation.annual_ctc")}
+                />
               </Field>
-              <Field label="Monthly gross (INR)" htmlFor="monthly-gross" error={form.formState.errors.compensation?.monthly_gross?.message} required>
-                <Input id="monthly-gross" type="number" min={1} step={100} inputMode="decimal" {...form.register("compensation.monthly_gross")} />
+              <Field
+                label="Monthly gross (INR)"
+                htmlFor="monthly-gross"
+                error={form.formState.errors.compensation?.monthly_gross?.message}
+                hint={
+                  form.watch("training_policy.enabled")
+                    ? `Optional under training policy · ${formatINR(Number(compensation?.monthly_gross) || 0)}`
+                    : formatINR(Number(compensation?.monthly_gross) || 0)
+                }
+                required={!form.watch("training_policy.enabled")}
+              >
+                <Input
+                  id="monthly-gross"
+                  type="number"
+                  min={form.watch("training_policy.enabled") ? 0 : 1}
+                  step={100}
+                  inputMode="decimal"
+                  {...form.register("compensation.monthly_gross")}
+                />
               </Field>
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-[var(--color-ink-2)]">Monthly check</span>
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    form.setValue(
-                      "compensation.monthly_gross",
-                      Math.round((Number(form.getValues("compensation.annual_ctc")) || 0) / 12),
-                      { shouldDirty: true, shouldValidate: true },
-                    )
-                  }
-                  className="w-fit"
-                >
-                  Set to annual ÷ 12
-                </Button>
+                <span className="text-xs font-semibold text-[var(--color-ink-2)]">Quick sync</span>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      form.setValue(
+                        "compensation.annual_ctc",
+                        Math.round((Number(form.getValues("compensation.monthly_gross")) || 0) * 12),
+                        { shouldDirty: true, shouldValidate: true },
+                      )
+                    }
+                  >
+                    Annual = monthly × 12
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      form.setValue(
+                        "compensation.monthly_gross",
+                        Math.round((Number(form.getValues("compensation.annual_ctc")) || 0) / 12),
+                        { shouldDirty: true, shouldValidate: true },
+                      )
+                    }
+                  >
+                    Monthly = annual ÷ 12
+                  </Button>
+                </div>
                 <p className="text-xs text-[var(--color-muted)]">
                   Annual CTC ÷ 12 = {formatINR(Math.round((Number(compensation?.annual_ctc) || 0) / 12))}
                 </p>
@@ -806,7 +857,7 @@ export function OfferBuilder({ offer }: { offer?: OfferDetail }) {
                     )}
                   </div>
                   <p className="text-xs leading-relaxed text-[var(--color-muted)]">
-                    Optionally include MR. ELECTRICAL WORKS&apos;s standard 1-month training period (₹14k/mo), free site accommodation, post-training revision (₹18k–₹25k for 6m), and up to 30% first increment.
+                    Optionally include MR. ELECTRICAL WORKS&apos;s Salary Structure &amp; Increment Policy for Freshers: 1st month ₹14,000/mo (food &amp; accommodation within salary; free accommodation at work site), ₹18,000–₹25,000/mo for 6 months, and up to 30% first increment.
                   </p>
                 </div>
 
@@ -823,7 +874,7 @@ export function OfferBuilder({ offer }: { offer?: OfferDetail }) {
                       }
                       className="h-4 w-4 accent-[var(--color-accent)]"
                     />
-                    Add 1-Month Training &amp; Increment Policy
+                    Add Training &amp; Increment Policy for Freshers
                   </label>
                 </div>
               </div>
@@ -1052,7 +1103,7 @@ export function OfferBuilder({ offer }: { offer?: OfferDetail }) {
                         {...form.register("training_policy.site_accommodation_free")}
                       />
                       <span>
-                        <strong>Free site accommodation</strong>: Accommodation free if staying at the working site
+                        <strong>Free accommodation at work site</strong>: Free accommodation will be provided to employees who choose to stay at the work site
                       </span>
                     </label>
 
@@ -1063,7 +1114,7 @@ export function OfferBuilder({ offer }: { offer?: OfferDetail }) {
                         {...form.register("training_policy.food_provided")}
                       />
                       <span>
-                        <strong>Food provided</strong>: Food provided by company (leave unchecked for &quot;No food provided&quot;)
+                        <strong>Food &amp; accommodation within salary</strong>: State &quot;Food and accommodation within the salary&quot; (leave unchecked for &quot;No food provided&quot;)
                       </span>
                     </label>
                   </div>
@@ -1096,6 +1147,12 @@ export function OfferBuilder({ offer }: { offer?: OfferDetail }) {
               Review every clause with a qualified adviser and adapt it to the appointment, state and
               applicable law before issuing a real offer.
             </div>
+            {form.watch("training_policy.enabled") ? (
+              <div className="rounded-[var(--radius-control)] border border-[var(--color-rule)] border-l-[3px] border-l-[var(--color-accent)] bg-[var(--color-accent-subtle)] px-4 py-3 text-xs leading-relaxed text-[var(--color-ink-2)]">
+                <strong className="font-semibold">Training &amp; increment policy active:</strong>{" "}
+                On the generated letter, the generic Probation clause below is automatically replaced by the Training Period, Accommodation &amp; Increment Policy terms configured in Compensation.
+              </div>
+            ) : null}
             <div className="grid gap-x-5 lg:grid-cols-2">
               <Field label="Probation" htmlFor="term-probation" error={form.formState.errors.terms?.probation?.message}>
                 <Textarea id="term-probation" rows={3} {...form.register("terms.probation")} />

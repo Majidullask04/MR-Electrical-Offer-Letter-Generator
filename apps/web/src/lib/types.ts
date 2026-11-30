@@ -521,5 +521,6 @@ export interface GeneratorOfferPayload {
   employment_terms?: string | null;
   additional_instructions?: string | null;
   template_id?: string | null;
+  training_policy?: TrainingIncrementPolicy | null;
   issue_immediately?: boolean;
 }

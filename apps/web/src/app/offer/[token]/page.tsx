@@ -363,37 +363,45 @@ function CandidateOfferContent() {
               <section aria-labelledby="progression-heading" className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <h2 id="progression-heading" className="font-display text-lg text-[var(--color-ink)]">
-                    Compensation progression &amp; site facilities
+                    Salary structure &amp; increment policy for freshers
                   </h2>
                 </div>
                 <div className="grid gap-3 border-y border-[var(--color-rule)] py-4 sm:grid-cols-3">
                   <TimelineStage
-                    stage="Month 1"
-                    title="Training period"
-                    period={`${data.training_policy.training_period_months} month`}
-                    amount={formatINR(data.training_policy.training_monthly_salary_inr)}
+                    stage={
+                      data.training_policy.training_period_months === 1
+                        ? "Month 1"
+                        : `Months 1–${data.training_policy.training_period_months}`
+                    }
+                    title="First month – training period"
+                    period={`${data.training_policy.training_period_months} month${data.training_policy.training_period_months === 1 ? "" : "s"}`}
+                    amount={`${formatINR(data.training_policy.training_monthly_salary_inr)} / month`}
                     note={
-                      data.training_policy.site_accommodation_free
-                        ? "Free accommodation if staying at the working site"
-                        : "No free site accommodation"
+                      data.training_policy.food_provided
+                        ? "Food and accommodation within the salary."
+                        : "No food provided."
                     }
                     secondary={
-                      data.training_policy.food_provided ? "Food provided" : "No food provided"
+                      data.training_policy.site_accommodation_free
+                        ? data.training_policy.food_provided
+                          ? "However, free accommodation will be provided to employees who choose to stay at the work site."
+                          : "Free accommodation will be provided to employees who choose to stay at the work site."
+                        : "No free site accommodation."
                     }
                   />
                   <TimelineStage
-                    stage="Next 6 months"
-                    title="Post-training salary"
-                    period={`${data.training_policy.post_training_duration_months} months`}
-                    amount={`${formatINR(data.training_policy.post_training_salary_min_inr)} – ${formatINR(data.training_policy.post_training_salary_max_inr)}`}
-                    note="Performance-based revision"
+                    stage={`Months ${data.training_policy.training_period_months + 1}–${data.training_policy.training_period_months + data.training_policy.post_training_duration_months}`}
+                    title="Salary after training"
+                    period={`Next ${data.training_policy.post_training_duration_months} month${data.training_policy.post_training_duration_months === 1 ? "" : "s"}`}
+                    amount={`${formatINR(data.training_policy.post_training_salary_min_inr)} – ${formatINR(data.training_policy.post_training_salary_max_inr)} / month`}
+                    note="Fixed after completion of training based on individual performance."
                   />
                   <TimelineStage
-                    stage="After 6 months"
-                    title="First increment"
-                    period={`After ${data.training_policy.first_increment_after_months} months`}
+                    stage={`After ${data.training_policy.first_increment_after_months} months`}
+                    title="First salary increment"
+                    period={`After ${data.training_policy.first_increment_after_months} month${data.training_policy.first_increment_after_months === 1 ? "" : "s"}`}
                     amount={`Up to ${data.training_policy.first_increment_max_percent}%`}
-                    note={`Based on ${data.training_policy.increment_criteria}`}
+                    note={`Depends on ${data.training_policy.increment_criteria.replace(/\.$/, "")}.`}
                   />
                 </div>
               </section>

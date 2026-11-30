@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import CompanyProfile, OfferTemplate
-from app.seed_data import DEFAULT_TERMS
+from app.seed_data import DEFAULT_TERMS, DEFAULT_TRAINING_POLICY
 from app.services import documents, offers as offer_service
 from app.services.offers import get_blocks, get_company
 
@@ -15,21 +15,7 @@ def sample_snapshot(db: Session, template: OfferTemplate) -> dict:
     company = get_company(db)
     now = datetime.now(UTC)
     terms = company.default_terms or DEFAULT_TERMS
-    training_policy = company.default_training_policy or {
-        "enabled": False,
-        "include_training_policy": False,
-        "compensation_mode": "STANDARD",
-        "training_period_months": 1,
-        "training_monthly_salary_inr": 14000,
-        "food_provided": False,
-        "site_accommodation_free": True,
-        "post_training_salary_min_inr": 18000,
-        "post_training_salary_max_inr": 25000,
-        "post_training_duration_months": 6,
-        "first_increment_after_months": 6,
-        "first_increment_max_percent": 30,
-        "increment_criteria": "Behaviour and performance",
-    }
+    training_policy = company.default_training_policy or dict(DEFAULT_TRAINING_POLICY)
     blocks = dict(get_blocks(db))
     is_training_active = bool(training_policy.get("enabled") or training_policy.get("include_training_policy"))
     blocks["training_and_increment_policy"] = (

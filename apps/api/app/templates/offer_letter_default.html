@@ -319,6 +319,18 @@
       padding-top: 1mm;
     }
 
+    .training-policy-block td {
+      vertical-align: top;
+      line-height: 1.45;
+      font-size: 8.8pt;
+    }
+
+    .training-policy-block td.num-inline {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 8.4pt;
+      white-space: nowrap;
+    }
+
     .callout {
       border-left: 2.2pt solid {{ primary_color }};
       background: #FAF7F3;
@@ -486,7 +498,7 @@
   {{ compensation_table|safe }}
 
   {% if blocks.training_and_increment_policy %}
-  <h2>Compensation Progression &amp; Site Facilities</h2>
+  <h2>Salary Structure &amp; Increment Policy for Freshers</h2>
   {{ blocks.training_and_increment_policy|safe }}
   {% endif %}
 

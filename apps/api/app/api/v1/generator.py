@@ -63,6 +63,21 @@ def _build_offer_data(db, payload: GeneratorOfferRequest) -> tuple[dict, int]:
         )
 
     responsibilities = payload.responsibilities or gen_config.get("default_responsibilities") or None
+    selected_policy = (
+        payload.training_policy.model_dump(mode="json")
+        if payload.training_policy is not None
+        else dict(company.default_training_policy or TrainingIncrementPolicy().model_dump(mode="json"))
+    )
+    is_training_active = bool(
+        selected_policy.get("enabled")
+        or selected_policy.get("include_training_policy")
+        or selected_policy.get("compensation_mode") == "TRAINING_PROGRESSION"
+    )
+    selected_policy["enabled"] = is_training_active
+    selected_policy["include_training_policy"] = is_training_active
+    selected_policy["compensation_mode"] = (
+        "TRAINING_PROGRESSION" if is_training_active else "STANDARD"
+    )
     data = {
         "employment": {
             "job_title": payload.job_title.strip(),
@@ -93,11 +108,9 @@ def _build_offer_data(db, payload: GeneratorOfferRequest) -> tuple[dict, int]:
             "notes": None,
         },
         "terms": default_terms,
-        "training_policy": (
-            payload.training_policy.model_dump(mode="json")
-            if payload.training_policy is not None
-            else (company.default_training_policy or TrainingIncrementPolicy().model_dump(mode="json"))
-        ),
+        "include_training_policy": is_training_active,
+        "compensation_mode": "TRAINING_PROGRESSION" if is_training_active else "STANDARD",
+        "training_policy": selected_policy,
     }
     return data, validity_days
 

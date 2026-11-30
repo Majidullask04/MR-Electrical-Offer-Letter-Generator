@@ -47,8 +47,26 @@ TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "offer_letter_de
 def seed_company(db: Session) -> CompanyProfile:
     company = db.scalars(select(CompanyProfile).order_by(CompanyProfile.created_at).limit(1)).first()
     if company:
+        dirty = False
         if company.legal_name == "MR ELECTRIC WORKS":
             company.legal_name = "MR. ELECTRICAL WORKS"
+            dirty = True
+        current_policy = company.default_training_policy
+        if not current_policy or (
+            isinstance(current_policy, dict)
+            and current_policy.get("increment_criteria") == "Behaviour and performance"
+            and current_policy.get("food_provided") is False
+        ):
+            upgraded = dict(DEFAULT_TRAINING_POLICY)
+            if isinstance(current_policy, dict) and "enabled" in current_policy:
+                upgraded["enabled"] = bool(current_policy["enabled"])
+                upgraded["include_training_policy"] = upgraded["enabled"]
+                upgraded["compensation_mode"] = (
+                    "TRAINING_PROGRESSION" if upgraded["enabled"] else "STANDARD"
+                )
+            company.default_training_policy = upgraded
+            dirty = True
+        if dirty:
             db.commit()
             db.refresh(company)
         print("  company profile already present")
@@ -121,6 +139,14 @@ def seed_blocks(db: Session) -> None:
         existing = db.scalars(select(TemplateBlock).where(TemplateBlock.key == block["key"])).first()
         if not existing:
             db.add(TemplateBlock(**block))
+        elif block["key"] == "training_and_increment_policy" and (
+            "1st Month Training Period" in existing.content
+            or "Behaviour and performance" in existing.content
+            or "staying at the work site.</td>" in existing.content
+        ):
+            existing.name = block["name"]
+            existing.description = block["description"]
+            existing.content = block["content"]
     db.commit()
 
 

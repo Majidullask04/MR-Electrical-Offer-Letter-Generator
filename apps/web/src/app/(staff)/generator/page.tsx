@@ -24,10 +24,13 @@ import { PanelSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { api, errorMessage } from "@/lib/api";
 import { useSession } from "@/lib/auth";
+import { formatINR } from "@/lib/format";
+import { MR_ELECTRICAL_DEFAULT_POLICY } from "@/lib/offer-form";
 import type {
   EmploymentType,
   GeneratorOfferPayload,
   OfferIssueResult,
+  TrainingIncrementPolicy,
 } from "@/lib/types";
 
 export default function OfferGeneratorPage() {
@@ -86,6 +89,7 @@ export default function OfferGeneratorPage() {
       requireDepartment={Boolean(genConfig.require_department)}
       templates={templates}
       defaultTemplateId={defaultTemplate?.id ?? ""}
+      defaultTrainingPolicy={company.default_training_policy ?? MR_ELECTRICAL_DEFAULT_POLICY}
       canApprove={canApprove}
       canManageOffers={canManageOffers}
       onCreated={() => {
@@ -109,6 +113,7 @@ function GeneratorWorkspace({
   requireDepartment,
   templates,
   defaultTemplateId,
+  defaultTrainingPolicy,
   canApprove,
   canManageOffers,
   onCreated,
@@ -124,6 +129,7 @@ function GeneratorWorkspace({
   requireDepartment: boolean;
   templates: Array<{ id: string; name: string; is_default: boolean }>;
   defaultTemplateId: string;
+  defaultTrainingPolicy: TrainingIncrementPolicy;
   canApprove: boolean;
   canManageOffers: boolean;
   onCreated: () => void;
@@ -152,6 +158,30 @@ function GeneratorWorkspace({
   const [monthlySalary, setMonthlySalary] = React.useState("");
   const [stipend, setStipend] = React.useState("");
   const [paymentTerms, setPaymentTerms] = React.useState("");
+  const [includeTrainingPolicy, setIncludeTrainingPolicy] = React.useState(
+    Boolean(defaultTrainingPolicy.enabled),
+  );
+  const [trainingSalary, setTrainingSalary] = React.useState(
+    String(defaultTrainingPolicy.training_monthly_salary_inr ?? 14000),
+  );
+  const [postMinSalary, setPostMinSalary] = React.useState(
+    String(defaultTrainingPolicy.post_training_salary_min_inr ?? 18000),
+  );
+  const [postMaxSalary, setPostMaxSalary] = React.useState(
+    String(defaultTrainingPolicy.post_training_salary_max_inr ?? 25000),
+  );
+  const [postDurationMonths, setPostDurationMonths] = React.useState(
+    String(defaultTrainingPolicy.post_training_duration_months ?? 6),
+  );
+  const [incrementPercent, setIncrementPercent] = React.useState(
+    String(defaultTrainingPolicy.first_increment_max_percent ?? 30),
+  );
+  const [foodWithinSalary, setFoodWithinSalary] = React.useState(
+    Boolean(defaultTrainingPolicy.food_provided ?? true),
+  );
+  const [freeSiteAccommodation, setFreeSiteAccommodation] = React.useState(
+    Boolean(defaultTrainingPolicy.site_accommodation_free ?? true),
+  );
 
   const [validityDays, setValidityDays] = React.useState(String(defaultValidity));
   const [responsibilities, setResponsibilities] = React.useState(defaultResponsibilities);
@@ -190,6 +220,20 @@ function GeneratorWorkspace({
       employment_terms: employmentTerms.trim() || null,
       additional_instructions: additionalInstructions.trim() || null,
       template_id: templateId || null,
+      training_policy: {
+        ...defaultTrainingPolicy,
+        enabled: includeTrainingPolicy,
+        include_training_policy: includeTrainingPolicy,
+        compensation_mode: includeTrainingPolicy ? "TRAINING_PROGRESSION" : "STANDARD",
+        training_monthly_salary_inr: Number(trainingSalary) || 14000,
+        food_provided: foodWithinSalary,
+        site_accommodation_free: freeSiteAccommodation,
+        post_training_salary_min_inr: Number(postMinSalary) || 18000,
+        post_training_salary_max_inr: Math.max(Number(postMinSalary) || 18000, Number(postMaxSalary) || 25000),
+        post_training_duration_months: Math.max(1, Number(postDurationMonths) || 6),
+        first_increment_after_months: Math.max(1, Number(postDurationMonths) || 6),
+        first_increment_max_percent: Math.min(100, Math.max(0, Number(incrementPercent) || 30)),
+      },
       issue_immediately: issueImmediately,
     };
   }
@@ -536,9 +580,101 @@ function GeneratorWorkspace({
                   id="gen-pay-terms"
                   value={paymentTerms}
                   onChange={(e) => setPaymentTerms(e.target.value)}
-                  placeholder="e.g. Paid on 5th of each month"
+                  placeholder="e.g. Monthly on the 4th"
                 />
               </Field>
+            </div>
+
+            <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-3.5">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--color-ink)]">
+                <input
+                  type="checkbox"
+                  checked={includeTrainingPolicy}
+                  onChange={(e) => setIncludeTrainingPolicy(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--color-accent)]"
+                />
+                Include Salary Structure &amp; Increment Policy for Freshers
+              </label>
+              <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-muted)]">
+                {includeTrainingPolicy
+                  ? `Stage 1: ${formatINR(Number(trainingSalary) || 14000)}/mo (1st month) · Stage 2: ${formatINR(Number(postMinSalary) || 18000)}–${formatINR(Number(postMaxSalary) || 25000)}/mo (${postDurationMonths}m) · Stage 3: up to ${incrementPercent}% increment.`
+                  : "Unchecked: renders standard fixed salary only without training or increment progression clauses."}
+              </p>
+
+              {includeTrainingPolicy ? (
+                <div className="mt-3 grid gap-3 border-t border-[var(--color-rule)] pt-3 sm:grid-cols-2">
+                  <Field label="1st month salary (INR)" htmlFor="gen-train-sal">
+                    <Input
+                      id="gen-train-sal"
+                      type="number"
+                      min={0}
+                      step={500}
+                      value={trainingSalary}
+                      onChange={(e) => setTrainingSalary(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="First increment max (%)" htmlFor="gen-inc-pct">
+                    <Input
+                      id="gen-inc-pct"
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={incrementPercent}
+                      onChange={(e) => setIncrementPercent(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Post-training min (INR)" htmlFor="gen-post-min">
+                    <Input
+                      id="gen-post-min"
+                      type="number"
+                      min={0}
+                      step={500}
+                      value={postMinSalary}
+                      onChange={(e) => setPostMinSalary(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Post-training max (INR)" htmlFor="gen-post-max">
+                    <Input
+                      id="gen-post-max"
+                      type="number"
+                      min={0}
+                      step={500}
+                      value={postMaxSalary}
+                      onChange={(e) => setPostMaxSalary(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Post-training duration (months)" htmlFor="gen-post-dur">
+                    <Input
+                      id="gen-post-dur"
+                      type="number"
+                      min={1}
+                      max={60}
+                      value={postDurationMonths}
+                      onChange={(e) => setPostDurationMonths(e.target.value)}
+                    />
+                  </Field>
+                  <div className="flex flex-col justify-center gap-2 pt-1">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--color-ink-2)]">
+                      <input
+                        type="checkbox"
+                        checked={foodWithinSalary}
+                        onChange={(e) => setFoodWithinSalary(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-[var(--color-accent)]"
+                      />
+                      Food &amp; accommodation within salary
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--color-ink-2)]">
+                      <input
+                        type="checkbox"
+                        checked={freeSiteAccommodation}
+                        onChange={(e) => setFreeSiteAccommodation(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-[var(--color-accent)]"
+                      />
+                      Free accommodation at work site
+                    </label>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </section>
 

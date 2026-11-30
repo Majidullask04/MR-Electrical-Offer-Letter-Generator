@@ -14,14 +14,14 @@ def training_policy(**overrides) -> dict:
         "enabled": True,
         "training_period_months": 1,
         "training_monthly_salary_inr": 14000,
-        "food_provided": False,
+        "food_provided": True,
         "site_accommodation_free": True,
         "post_training_salary_min_inr": 18000,
         "post_training_salary_max_inr": 25000,
         "post_training_duration_months": 6,
         "first_increment_after_months": 6,
         "first_increment_max_percent": 30,
-        "increment_criteria": "Behaviour and performance",
+        "increment_criteria": "individual performance, work quality, discipline, behaviour and overall commitment",
     }
     payload.update(overrides)
     return payload
@@ -33,14 +33,14 @@ def test_default_policy_is_seeded(admin_client, db_session):
     assert policy is not None
     assert policy["training_period_months"] == 1
     assert policy["training_monthly_salary_inr"] == 14000
-    assert policy["food_provided"] is False
+    assert policy["food_provided"] is True
     assert policy["site_accommodation_free"] is True
     assert policy["post_training_salary_min_inr"] == 18000
     assert policy["post_training_salary_max_inr"] == 25000
     assert policy["post_training_duration_months"] == 6
     assert policy["first_increment_after_months"] == 6
     assert policy["first_increment_max_percent"] == 30
-    assert policy["increment_criteria"] == "Behaviour and performance"
+    assert policy["increment_criteria"] == "individual performance, work quality, discipline, behaviour and overall commitment"
 
 
 def test_hr_can_update_policy_defaults(hr_client):
@@ -107,12 +107,23 @@ def test_snapshot_freezes_policy(admin_client, hr_client, hiring_client, db_sess
 def test_rendered_html_contains_policy_terms():
     policy = training_policy()
     html = documents.render_training_policy_block(policy)
-    assert "₹14,000" in html
-    assert "₹18,000 – ₹25,000" in html
+    assert "1. First Month – Training Period" in html
+    assert "₹14,000 per month" in html
+    assert "Food and accommodation within the salary." in html
+    assert "However, free accommodation will be provided to employees who choose to stay at the work site." in html
+    assert "2. Salary After Training (2nd to 7th Month)" in html
+    assert "₹18,000 – ₹25,000 per month" in html
+    assert "After successful completion of the first month's training" in html or "After successful completion of the first month&#x27;s training" in html or "first month" in html
+    assert "This salary structure will continue for the next six months." in html
+    assert "3. First Salary Increment (After 6 Months)" in html
     assert "Up to 30% increment" in html
-    assert "No food provided" in html
-    assert "Free accommodation if staying at the working site" in html
-    assert "Behaviour and performance" in html
+    assert "The first salary increment will be considered after completion of six months." in html
+    assert "Employees may receive an increment of up to 30%." in html
+    assert "individual performance, work quality, discipline, behaviour and overall commitment" in html
+
+    no_food_html = documents.render_training_policy_block(training_policy(food_provided=False))
+    assert "No food provided." in no_food_html
+    assert "Free accommodation will be provided to employees who choose to stay at the work site." in no_food_html
 
 
 def test_rendered_pdf_contains_policy_terms():
@@ -204,11 +215,12 @@ def test_render_offer_document_without_training_policy(db_session):
 
     # Must NOT have any training stipend or site facilities progression
     assert "₹14,000" not in rendered_html
-    assert "1st Month Training Period" not in rendered_html
+    assert "First Month – Training Period" not in rendered_html
+    assert "Food and accommodation within the salary" not in rendered_html
     assert "No food provided" not in rendered_html
-    assert "Free accommodation if staying at the working site" not in rendered_html
+    assert "free accommodation will be provided to employees" not in rendered_html
     assert "Up to 30% increment" not in rendered_html
-    assert "Compensation Progression &amp; Site Facilities" not in rendered_html
+    assert "Salary Structure &amp; Increment Policy for Freshers" not in rendered_html
 
     # Normal probation term is present
     assert "The first three months are probation." in rendered_html
@@ -286,16 +298,20 @@ def test_render_offer_document_with_training_policy(db_session):
     assert "Training period" in rendered_html
     assert "1 month" in rendered_html
     assert "Site facilities" in rendered_html
-    assert "Free accommodation at working site · Food not provided" in rendered_html
+    assert "Food &amp; accommodation within salary · Free accommodation at work site" in rendered_html
 
-    # Compensation progression table is present
-    assert "Compensation Progression &amp; Site Facilities" in rendered_html
-    assert "₹14,000" in rendered_html
-    assert "₹18,000 – ₹25,000" in rendered_html
+    # Salary Structure & Increment Policy table is present with all 3 stages
+    assert "Salary Structure &amp; Increment Policy for Freshers" in rendered_html
+    assert "1. First Month – Training Period" in rendered_html
+    assert "₹14,000 per month" in rendered_html
+    assert "Food and accommodation within the salary." in rendered_html
+    assert "However, free accommodation will be provided to employees who choose to stay at the work site." in rendered_html
+    assert "2. Salary After Training (2nd to 7th Month)" in rendered_html
+    assert "₹18,000 – ₹25,000 per month" in rendered_html
+    assert "This salary structure will continue for the next six months." in rendered_html
+    assert "3. First Salary Increment (After 6 Months)" in rendered_html
     assert "Up to 30% increment" in rendered_html
-    assert "No food provided" in rendered_html
-    assert "Free accommodation if staying at the working site" in rendered_html
-    assert "Behaviour and performance" in rendered_html
+    assert "individual performance, work quality, discipline, behaviour and overall commitment" in rendered_html
 
     # Dedicated terms clause replaces generic probation
     assert "Training Period, Accommodation &amp; Increment Policy" in rendered_html
@@ -308,3 +324,57 @@ def test_render_offer_document_with_training_policy(db_session):
     pdf = documents.render_pdf(documents.render_document(template.html_content, snapshot, for_pdf=True))
     assert pdf[:4] == b"%PDF"
     assert len(pdf) > 5000
+
+
+def test_generator_and_public_portal_respect_training_policy_toggle(admin_client, client):
+    # 1. With training policy disabled -> preview & issued portal reflect STANDARD mode
+    standard_res = post(
+        admin_client,
+        "/api/v1/generator/offers",
+        json={
+            "full_name": "Standard Candidate",
+            "job_title": "Electrical Foreman",
+            "joining_date": "2026-12-10",
+            "monthly_salary": 32000,
+            "training_policy": training_policy(enabled=False),
+            "issue_immediately": True,
+        },
+    )
+    assert standard_res.status_code == 201, standard_res.text
+    std_offer_id = standard_res.json()["offer"]["id"]
+    std_token = standard_res.json()["secure_link"].rstrip("/").split("/")[-1]
+    std_portal = client.get(f"/api/v1/public/offers/{std_token}")
+    assert std_portal.status_code == 200
+    assert std_portal.json()["include_training_policy"] is False
+    assert std_portal.json()["compensation_mode"] == "STANDARD"
+    std_preview = client.get(f"/api/v1/public/offers/{std_token}/preview").text
+    assert "Salary Structure &amp; Increment Policy for Freshers" not in std_preview
+    assert "₹32,000" in std_preview
+    assert admin_client.get(f"/api/v1/offers/{std_offer_id}/pdf").content[:4] == b"%PDF"
+
+    # 2. With training policy enabled -> preview & issued portal reflect TRAINING_PROGRESSION mode
+    fresher_res = post(
+        admin_client,
+        "/api/v1/generator/offers",
+        json={
+            "full_name": "Fresher Trainee",
+            "job_title": "Junior Electrician",
+            "joining_date": "2026-12-15",
+            "training_policy": training_policy(enabled=True),
+            "issue_immediately": True,
+        },
+    )
+    assert fresher_res.status_code == 201, fresher_res.text
+    fr_offer_id = fresher_res.json()["offer"]["id"]
+    fr_token = fresher_res.json()["secure_link"].rstrip("/").split("/")[-1]
+    fr_portal = client.get(f"/api/v1/public/offers/{fr_token}")
+    assert fr_portal.status_code == 200
+    assert fr_portal.json()["include_training_policy"] is True
+    assert fr_portal.json()["compensation_mode"] == "TRAINING_PROGRESSION"
+    fr_preview = client.get(f"/api/v1/public/offers/{fr_token}/preview").text
+    assert "Salary Structure &amp; Increment Policy for Freshers" in fr_preview
+    assert "₹14,000 per month" in fr_preview
+    assert "Food and accommodation within the salary." in fr_preview
+    assert "₹18,000 – ₹25,000 per month" in fr_preview
+    assert "Up to 30% increment" in fr_preview
+    assert admin_client.get(f"/api/v1/offers/{fr_offer_id}/pdf").content[:4] == b"%PDF"

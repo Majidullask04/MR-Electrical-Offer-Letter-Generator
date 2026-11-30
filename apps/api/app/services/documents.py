@@ -247,10 +247,10 @@ def _employment_table(snapshot: dict[str, Any]) -> str:
         rows.append(("Training period", tp_label))
 
         acc_free = policy.get("site_accommodation_free", True)
-        food_prov = policy.get("food_provided", False)
-        acc_text = "Free accommodation at working site" if acc_free else "No site accommodation"
-        food_text = "Food provided" if food_prov else "Food not provided"
-        rows.append(("Site facilities", f"{acc_text} · {food_text}"))
+        food_prov = policy.get("food_provided", True)
+        food_text = "Food & accommodation within salary" if food_prov else "No food provided"
+        acc_text = "Free accommodation at work site" if acc_free else "No free site accommodation"
+        rows.append(("Site facilities", f"{food_text} · {acc_text}"))
 
     if employment.get("employment_duration"):
         rows.append(("Employment duration", employment.get("employment_duration")))
@@ -323,6 +323,13 @@ def _compensation_table(snapshot: dict[str, Any]) -> str:
             f"<td class='num'>{format_inr(monthly_gross)}</td><td class='num'>{format_inr(annual_ctc)}</td></tr>"
         )
     if not rows:
+        is_training_active = bool(
+            snapshot.get("include_training_policy")
+            or snapshot.get("compensation_mode") == "TRAINING_PROGRESSION"
+            or (snapshot.get("training_policy") or {}).get("enabled")
+        )
+        if is_training_active:
+            return "<p class='muted'>Compensation follows the Salary Structure &amp; Increment Policy for Freshers set out below.</p>"
         return "<p class='muted'>Compensation is as per the agreed company engagement terms.</p>"
     frequency = {
         "MONTHLY": "Monthly",
@@ -362,6 +369,123 @@ def _compensation_table(snapshot: dict[str, Any]) -> str:
     return table + note
 
 
+_WORD_NUMBERS = {
+    1: "one",
+    2: "two",
+    3: "three",
+    4: "four",
+    5: "five",
+    6: "six",
+    7: "seven",
+    8: "eight",
+    9: "nine",
+    10: "ten",
+    11: "eleven",
+    12: "twelve",
+}
+
+
+def _ordinal(number: int) -> str:
+    if 10 <= (number % 100) <= 20:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
+    return f"{number}{suffix}"
+
+
+def _word_number(number: int) -> str:
+    return _WORD_NUMBERS.get(number, str(number))
+
+
+def _format_percent(value: float) -> str:
+    rounded = round(float(value), 2)
+    return str(int(rounded)) if rounded.is_integer() else f"{rounded:g}"
+
+
+def _policy_copy_parts(policy: dict[str, Any] | None) -> dict[str, str]:
+    """Compute canonical, sanitized copy strings for the training & increment policy."""
+    model = TrainingIncrementPolicy.model_validate(policy or {})
+    tp_months = model.training_period_months
+    post_start = tp_months + 1
+    post_end = tp_months + model.post_training_duration_months
+    post_dur_unit = "Month" if model.post_training_duration_months == 1 else "Months"
+    inc_unit = "month" if model.first_increment_after_months == 1 else "months"
+    inc_unit_title = "Month" if model.first_increment_after_months == 1 else "Months"
+    pct_val = _format_percent(model.first_increment_max_percent)
+
+    stage1_label = (
+        "1. First Month – Training Period"
+        if tp_months == 1
+        else f"1. First {tp_months} Months – Training Period"
+    )
+    training_window = (
+        "Month 1 (1 Month)"
+        if tp_months == 1
+        else f"Months 1–{tp_months} ({tp_months} Months)"
+    )
+    training_salary = f"{format_inr(model.training_monthly_salary_inr)} per month"
+
+    if model.food_provided:
+        food_line = "Food and accommodation within the salary."
+        acc_line = (
+            "However, free accommodation will be provided to employees who choose to stay at the work site."
+            if model.site_accommodation_free
+            else "No free site accommodation."
+        )
+    else:
+        food_line = "No food provided."
+        acc_line = (
+            "Free accommodation will be provided to employees who choose to stay at the work site."
+            if model.site_accommodation_free
+            else "No free site accommodation."
+        )
+
+    stage2_label = f"2. Salary After Training ({_ordinal(post_start)} to {_ordinal(post_end)} Month)"
+    post_window = f"Months {post_start}–{post_end} ({model.post_training_duration_months} {post_dur_unit})"
+    post_salary = (
+        f"{format_inr(model.post_training_salary_min_inr)} – "
+        f"{format_inr(model.post_training_salary_max_inr)} per month"
+    )
+    trained_phrase = "first month's" if tp_months == 1 else f"first {_word_number(tp_months)} months'"
+    next_dur_phrase = f"next {_word_number(model.post_training_duration_months)} {post_dur_unit.lower()}"
+    stage2_details = (
+        f"After successful completion of the {trained_phrase} training, salary will be fixed "
+        f"based on individual performance. This salary structure will continue for the {next_dur_phrase}."
+    )
+
+    stage3_label = f"3. First Salary Increment (After {model.first_increment_after_months} {inc_unit_title})"
+    inc_window = f"After {model.first_increment_after_months} {inc_unit_title}"
+    inc_pct_label = f"Up to {pct_val}% increment"
+    inc_months_phrase = f"{_word_number(model.first_increment_after_months)} {inc_unit}"
+    clean_criteria = model.increment_criteria.strip().rstrip(".")
+    criteria_lower = (
+        clean_criteria[0].lower() + clean_criteria[1:]
+        if clean_criteria
+        else "individual performance, work quality, discipline, behaviour and overall commitment"
+    )
+    stage3_details = (
+        f"The first salary increment will be considered after completion of {inc_months_phrase}. "
+        f"Employees may receive an increment of up to {pct_val}%. "
+        f"The increment will depend on {criteria_lower}."
+    )
+
+    return {
+        "stage1_label": stage1_label,
+        "training_window": training_window,
+        "training_salary": training_salary,
+        "food_line": food_line,
+        "acc_line": acc_line,
+        "stage2_label": stage2_label,
+        "post_window": post_window,
+        "post_salary": post_salary,
+        "stage2_details": stage2_details,
+        "stage3_label": stage3_label,
+        "inc_window": inc_window,
+        "inc_pct_label": inc_pct_label,
+        "stage3_details": stage3_details,
+    }
+
+
 def _terms_html(snapshot: dict[str, Any]) -> str:
     terms = snapshot.get("terms") or {}
     is_training_active = bool(
@@ -372,30 +496,16 @@ def _terms_html(snapshot: dict[str, Any]) -> str:
     sections = []
     for key, title in TERM_TITLES:
         if key == "probation" and is_training_active:
-            policy = snapshot.get("training_policy") or {}
-            tp_months = int(policy.get("training_period_months") or 1)
-            tp_str = f"{tp_months}-month" if tp_months == 1 else f"{tp_months}-month"
-            tp_salary = f"{format_inr(policy.get('training_monthly_salary_inr', 14000))} / month"
-            food_text = "food provided" if policy.get("food_provided") else "no food provided"
-            acc_text = (
-                "free accommodation if staying at the working site"
-                if policy.get("site_accommodation_free", True)
-                else "no site accommodation"
-            )
-            p_min = format_inr(policy.get("post_training_salary_min_inr", 18000))
-            p_max = format_inr(policy.get("post_training_salary_max_inr", 25000))
-            p_months = int(policy.get("post_training_duration_months") or 6)
-            inc_months = int(policy.get("first_increment_after_months") or 6)
-            inc_pct = _format_percent(policy.get("first_increment_max_percent", 30))
-            criteria = html.escape(str(policy.get("increment_criteria", "Behaviour and performance")))
-
+            parts = _policy_copy_parts(snapshot.get("training_policy"))
             body = (
-                f"<p><strong>1. Training Period ({tp_str})</strong>: Consolidated stipend of {tp_salary}; "
-                f"{food_text}; {acc_text}.</p>"
-                f"<p><strong>2. Post-Training Salary (Next {p_months} Months)</strong>: Revision to {p_min} – {p_max} / month "
-                f"based on performance, continuing for {p_months} months.</p>"
-                f"<p><strong>3. First Increment (After {inc_months} Months)</strong>: Up to {inc_pct}% increment "
-                f"evaluated after {inc_months} months of post-training service based on {criteria.lower()}.</p>"
+                f"<p><strong>{html.escape(parts['stage1_label'])}</strong>: "
+                f"Salary: {html.escape(parts['training_salary'])}. "
+                f"{html.escape(parts['food_line'])} {html.escape(parts['acc_line'])}</p>"
+                f"<p><strong>{html.escape(parts['stage2_label'])}</strong>: "
+                f"Salary range: {html.escape(parts['post_salary'])}. "
+                f"{html.escape(parts['stage2_details'])}</p>"
+                f"<p><strong>{html.escape(parts['stage3_label'])}</strong>: "
+                f"{html.escape(parts['stage3_details'])}</p>"
             )
             sections.append(
                 f"<div class='term'><h3>Training Period, Accommodation &amp; Increment Policy</h3>{body}</div>"
@@ -435,11 +545,6 @@ POLICY_ALLOWED_ATTRS = {
 }
 
 
-def _format_percent(value: float) -> str:
-    rounded = round(float(value), 2)
-    return str(int(rounded)) if rounded.is_integer() else f"{rounded:g}"
-
-
 def render_training_policy_block(policy: dict[str, Any] | None) -> str:
     """Render and sanitize the structured training, salary progression, and increment policy block."""
     if not policy or not isinstance(policy, dict):
@@ -454,60 +559,31 @@ def render_training_policy_block(policy: dict[str, Any] | None) -> str:
     if not model.enabled:
         return ""
 
-    training_label = (
-        "1st Month Training Period"
-        if model.training_period_months == 1
-        else f"First {model.training_period_months} Months Training Period"
-    )
-    training_window = (
-        "Month 1 (1 Month)"
-        if model.training_period_months == 1
-        else f"Months 1–{model.training_period_months} ({model.training_period_months} Months)"
-    )
-    post_start = model.training_period_months + 1
-    post_end = model.training_period_months + model.post_training_duration_months
-    post_duration_unit = "Month" if model.post_training_duration_months == 1 else "Months"
-    post_duration_text = f"Months {post_start}–{post_end} ({model.post_training_duration_months} {post_duration_unit})"
-    inc_unit = "month" if model.first_increment_after_months == 1 else "months"
-
-    food_text = "Food provided" if model.food_provided else "No food provided"
-    acc_text = (
-        "Free accommodation if staying at the working site"
-        if model.site_accommodation_free
-        else "No free site accommodation"
-    )
-    training_salary = f"{format_inr(model.training_monthly_salary_inr)}/month"
-    post_salary = (
-        f"{format_inr(model.post_training_salary_min_inr)} – "
-        f"{format_inr(model.post_training_salary_max_inr)}/month"
-    )
-    pct_text = f"Up to {_format_percent(model.first_increment_max_percent)}% increment"
-    criteria_text = html.escape(model.increment_criteria)
-
+    parts = _policy_copy_parts(policy)
     raw_html = (
         "<div class='training-policy-block'>"
         "<table class='money'>"
         "<thead><tr>"
-        "<th>Stage</th><th>Duration / Window</th><th>Compensation / Revision</th><th>Site Facilities &amp; Evaluation</th>"
+        "<th>Stage</th><th>Duration / Window</th><th>Salary / Increment</th><th>Facilities &amp; Policy Details</th>"
         "</tr></thead>"
         "<tbody>"
         "<tr>"
-        f"<td><strong>{html.escape(training_label)}</strong></td>"
-        f"<td>{html.escape(training_window)}</td>"
-        f"<td><strong>{html.escape(training_salary)}</strong></td>"
-        f"<td>{html.escape(food_text)}<br>{html.escape(acc_text)}</td>"
+        f"<td><strong>{html.escape(parts['stage1_label'])}</strong></td>"
+        f"<td>{html.escape(parts['training_window'])}</td>"
+        f"<td class='num-inline'><strong>{html.escape(parts['training_salary'])}</strong></td>"
+        f"<td>{html.escape(parts['food_line'])}<br>{html.escape(parts['acc_line'])}</td>"
         "</tr>"
         "<tr>"
-        "<td><strong>Post-Training Salary</strong></td>"
-        f"<td>{html.escape(post_duration_text)}</td>"
-        f"<td><strong>{html.escape(post_salary)}</strong></td>"
-        f"<td>Performance-based revision continuing for {model.post_training_duration_months} {post_duration_unit.lower()}.</td>"
+        f"<td><strong>{html.escape(parts['stage2_label'])}</strong></td>"
+        f"<td>{html.escape(parts['post_window'])}</td>"
+        f"<td class='num-inline'><strong>{html.escape(parts['post_salary'])}</strong></td>"
+        f"<td>{html.escape(parts['stage2_details'])}</td>"
         "</tr>"
         "<tr>"
-        f"<td><strong>First Increment</strong></td>"
-        f"<td>After {model.first_increment_after_months} {inc_unit}</td>"
-        f"<td><strong>{html.escape(pct_text)}</strong></td>"
-        f"<td>Reviewed after {model.first_increment_after_months} {inc_unit} of post-training salary based on {criteria_text}.</td>"
+        f"<td><strong>{html.escape(parts['stage3_label'])}</strong></td>"
+        f"<td>{html.escape(parts['inc_window'])}</td>"
+        f"<td class='num-inline'><strong>{html.escape(parts['inc_pct_label'])}</strong></td>"
+        f"<td>{html.escape(parts['stage3_details'])}</td>"
         "</tr>"
         "</tbody>"
         "</table>"

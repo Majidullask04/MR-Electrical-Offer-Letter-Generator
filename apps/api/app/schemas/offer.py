@@ -58,28 +58,33 @@ class TermsDetails(BaseModel):
     candidate_declaration: str = Field(default="", max_length=2000)
 
 
+DEFAULT_INCREMENT_CRITERIA = (
+    "individual performance, work quality, discipline, behaviour and overall commitment"
+)
+
+
 class TrainingIncrementPolicy(BaseModel):
     enabled: bool = False
     include_training_policy: bool = False
     compensation_mode: Literal["STANDARD", "TRAINING_PROGRESSION"] = "STANDARD"
     training_period_months: int = Field(default=1, ge=1, le=24)
     training_monthly_salary_inr: float = Field(default=14000, ge=0, le=100_000_000)
-    food_provided: bool = False
+    food_provided: bool = True
     site_accommodation_free: bool = True
     post_training_salary_min_inr: float = Field(default=18000, ge=0, le=100_000_000)
     post_training_salary_max_inr: float = Field(default=25000, ge=0, le=100_000_000)
     post_training_duration_months: int = Field(default=6, ge=1, le=60)
     first_increment_after_months: int = Field(default=6, ge=1, le=60)
     first_increment_max_percent: float = Field(default=30, ge=0, le=100)
-    increment_criteria: str = Field(default="Behaviour and performance", min_length=2, max_length=200)
+    increment_criteria: str = Field(default=DEFAULT_INCREMENT_CRITERIA, min_length=2, max_length=500)
 
     @field_validator("increment_criteria", mode="before")
     @classmethod
     def clean_criteria(cls, value: str | None) -> str:
         if not isinstance(value, str):
-            return "Behaviour and performance"
+            return DEFAULT_INCREMENT_CRITERIA
         trimmed = value.strip()
-        return trimmed or "Behaviour and performance"
+        return trimmed or DEFAULT_INCREMENT_CRITERIA
 
     @model_validator(mode="after")
     def validate_salary_band(self) -> "TrainingIncrementPolicy":

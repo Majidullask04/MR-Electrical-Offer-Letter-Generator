@@ -52,7 +52,7 @@ const schema = z
       .number({ error: "Enter an increment." })
       .min(0, "Cannot be negative.")
       .max(100, "No more than 100%."),
-    increment_criteria: z.string().trim().min(2, "Describe the criteria.").max(200),
+    increment_criteria: z.string().trim().min(2, "Describe the criteria.").max(500),
   })
   .refine((policy) => policy.post_training_salary_min_inr <= policy.post_training_salary_max_inr, {
     message: "Minimum post-training salary cannot exceed the maximum.",
@@ -65,14 +65,14 @@ const DEFAULTS: Values = {
   enabled: true,
   training_period_months: 1,
   training_monthly_salary_inr: 14000,
-  food_provided: false,
+  food_provided: true,
   site_accommodation_free: true,
   post_training_salary_min_inr: 18000,
   post_training_salary_max_inr: 25000,
   post_training_duration_months: 6,
   first_increment_after_months: 6,
   first_increment_max_percent: 30,
-  increment_criteria: "Behaviour and performance",
+  increment_criteria: "individual performance, work quality, discipline, behaviour and overall commitment",
 };
 
 function policyToValues(policy: TrainingIncrementPolicy | null | undefined): Values {
@@ -149,8 +149,19 @@ export function TrainingPolicySettings({ canEdit }: { canEdit: boolean }) {
           <SummaryCard label="Post-training duration" value={`${policy?.post_training_duration_months ?? 6} month(s)`} />
           <SummaryCard label="First increment after" value={`${policy?.first_increment_after_months ?? 6} month(s)`} />
           <SummaryCard label="First increment max" value={`${policy?.first_increment_max_percent ?? 30}%`} />
-          <SummaryCard label="Increment criteria" value={policy?.increment_criteria ?? "Behaviour and performance"} span />
-          <SummaryCard label="Site facilities" value={`${policy?.site_accommodation_free ? "Free site accommodation" : "No free accommodation"} · ${policy?.food_provided ? "Food provided" : "No food provided"}`} span />
+          <SummaryCard
+            label="Increment criteria"
+            value={
+              policy?.increment_criteria ??
+              "individual performance, work quality, discipline, behaviour and overall commitment"
+            }
+            span
+          />
+          <SummaryCard
+            label="Site facilities"
+            value={`${policy?.food_provided ? "Food & accommodation within salary" : "No food provided"} · ${policy?.site_accommodation_free ? "Free accommodation at work site" : "No free site accommodation"}`}
+            span
+          />
         </div>
       </div>
     );
@@ -203,11 +214,11 @@ export function TrainingPolicySettings({ canEdit }: { canEdit: boolean }) {
           </Field>
           <label className="inline-flex items-center gap-2 text-xs text-[var(--color-ink-2)]">
             <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--color-accent)]" {...form.register("site_accommodation_free")} />
-            Free site accommodation
+            Free accommodation at work site
           </label>
           <label className="inline-flex items-center gap-2 text-xs text-[var(--color-ink-2)]">
             <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--color-accent)]" {...form.register("food_provided")} />
-            Food provided
+            Food &amp; accommodation within salary
           </label>
         </div>
       </div>

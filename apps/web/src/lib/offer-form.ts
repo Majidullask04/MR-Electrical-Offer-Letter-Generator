@@ -36,11 +36,11 @@ export const offerFormSchema = z.object({
   compensation: z.object({
     annual_ctc: z.coerce
       .number({ error: "Enter the annual CTC." })
-      .positive("Enter a positive annual CTC.")
+      .min(0, "Cannot be negative.")
       .max(1_000_000_000, "That amount is too large."),
     monthly_gross: z.coerce
       .number({ error: "Enter the monthly gross." })
-      .positive("Enter a positive monthly gross.")
+      .min(0, "Cannot be negative.")
       .max(100_000_000, "That amount is too large."),
     payment_frequency: z.enum(["MONTHLY", "QUARTERLY", "ANNUALLY"]),
     notes: z.string().max(2000).optional(),
@@ -112,13 +112,37 @@ export const offerFormSchema = z.object({
       .number({ error: "Enter an increment." })
       .min(0, "Cannot be negative.")
       .max(100, "No more than 100%."),
-    increment_criteria: z.string().trim().min(2, "Describe the criteria.").max(200),
+    increment_criteria: z.string().trim().min(2, "Describe the criteria.").max(500),
   })
     .refine((policy) => !policy.enabled || policy.post_training_salary_min_inr <= policy.post_training_salary_max_inr, {
       message: "Minimum post-training salary cannot exceed the maximum.",
       path: ["post_training_salary_max_inr"],
     }),
   internal_notes: z.string().max(4000, "Keep internal notes under 4,000 characters.").optional(),
+}).superRefine((values, ctx) => {
+  const hasBaseComp = values.compensation.annual_ctc > 0 || values.compensation.monthly_gross > 0;
+  if (!values.training_policy.enabled) {
+    if (values.compensation.annual_ctc <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Enter a positive annual CTC.",
+        path: ["compensation", "annual_ctc"],
+      });
+    }
+    if (values.compensation.monthly_gross <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Enter a positive monthly gross.",
+        path: ["compensation", "monthly_gross"],
+      });
+    }
+  } else if (!hasBaseComp && values.training_policy.training_monthly_salary_inr <= 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Enter a positive monthly training salary or standard compensation.",
+      path: ["training_policy", "training_monthly_salary_inr"],
+    });
+  }
 });
 
 export type OfferFormValues = z.infer<typeof offerFormSchema>;
@@ -127,14 +151,14 @@ export const MR_ELECTRICAL_DEFAULT_POLICY: TrainingIncrementPolicy = {
   enabled: true,
   training_period_months: 1,
   training_monthly_salary_inr: 14000,
-  food_provided: false,
+  food_provided: true,
   site_accommodation_free: true,
   post_training_salary_min_inr: 18000,
   post_training_salary_max_inr: 25000,
   post_training_duration_months: 6,
   first_increment_after_months: 6,
   first_increment_max_percent: 30,
-  increment_criteria: "Behaviour and performance",
+  increment_criteria: "individual performance, work quality, discipline, behaviour and overall commitment",
 };
 
 export const emptyTerms: TermsDetails = {
@@ -158,14 +182,14 @@ export function emptyOfferForm(company?: Company | null): OfferFormValues {
     enabled: defaultPolicy?.enabled ?? false,
     training_period_months: defaultPolicy?.training_period_months ?? 1,
     training_monthly_salary_inr: defaultPolicy?.training_monthly_salary_inr ?? 14000,
-    food_provided: defaultPolicy?.food_provided ?? false,
+    food_provided: defaultPolicy?.food_provided ?? true,
     site_accommodation_free: defaultPolicy?.site_accommodation_free ?? true,
     post_training_salary_min_inr: defaultPolicy?.post_training_salary_min_inr ?? 18000,
     post_training_salary_max_inr: defaultPolicy?.post_training_salary_max_inr ?? 25000,
     post_training_duration_months: defaultPolicy?.post_training_duration_months ?? 6,
     first_increment_after_months: defaultPolicy?.first_increment_after_months ?? 6,
     first_increment_max_percent: defaultPolicy?.first_increment_max_percent ?? 30,
-    increment_criteria: defaultPolicy?.increment_criteria ?? "Behaviour and performance",
+    increment_criteria: defaultPolicy?.increment_criteria ?? MR_ELECTRICAL_DEFAULT_POLICY.increment_criteria,
   };
   return {
     candidate_id: "",
@@ -281,7 +305,9 @@ export function toOfferData(values: OfferFormValues): OfferData {
       post_training_duration_months: values.training_policy.post_training_duration_months,
       first_increment_after_months: values.training_policy.first_increment_after_months,
       first_increment_max_percent: values.training_policy.first_increment_max_percent,
-      increment_criteria: values.training_policy.increment_criteria.trim() || "Behaviour and performance",
+      increment_criteria:
+        values.training_policy.increment_criteria.trim() ||
+        MR_ELECTRICAL_DEFAULT_POLICY.increment_criteria,
     },
   };
 }
@@ -289,7 +315,7 @@ export function toOfferData(values: OfferFormValues): OfferData {
 export const STEP_FIELDS = [
   ["candidate_id"],
   ["employment"],
-  ["compensation"],
+  ["compensation", "training_policy"],
   ["terms"],
   ["validity_days", "internal_notes", "template_id"],
 ] as const;
