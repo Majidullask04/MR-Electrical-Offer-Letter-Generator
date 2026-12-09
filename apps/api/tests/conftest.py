@@ -27,7 +27,7 @@ os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["EMAIL_PROVIDER"] = "console"
 os.environ["STORAGE_DIR"] = str(STORAGE)
 os.environ["FRONTEND_URL"] = "http://testserver"
-os.environ["PUBLIC_VERIFY_BASE_URL"] = "http://testserver"
+os.environ["PUBLIC_VERIFY_BASE_URL"] = "https://www.mrelectricalworks.in"
 os.environ["OFFER_SIGNING_SECRET"] = "test-only-offer-signing-secret-32chars-min"
 os.environ["COOKIE_SECURE"] = "false"
 

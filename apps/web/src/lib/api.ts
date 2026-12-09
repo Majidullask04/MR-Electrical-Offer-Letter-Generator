@@ -357,6 +357,15 @@ export const api = {
   },
 };
 
+export function buildPublicVerifyUrl(signedToken: string): string {
+  const rawBase =
+    process.env.PUBLIC_VERIFY_BASE_URL ||
+    process.env.NEXT_PUBLIC_VERIFY_BASE_URL ||
+    "https://www.mrelectricalworks.in";
+  const base = rawBase.trim().replace(/\/+$/, "");
+  return `${base}/verify/${signedToken.replace(/^\/+/, "")}`;
+}
+
 export const STATUS_OPTIONS: Array<{ value: OfferStatus; label: string }> = [
   { value: "DRAFT", label: "Draft" },
   { value: "PENDING_APPROVAL", label: "Pending approval" },

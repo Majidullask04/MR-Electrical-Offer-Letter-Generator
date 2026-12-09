@@ -30,6 +30,7 @@ services:
       DATABASE_URL: postgresql+psycopg://offerlater:offerlater_dev@db:5432/offerlater
       SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-please-32-chars-minimum}
       FRONTEND_URL: http://localhost:3000
+      PUBLIC_VERIFY_BASE_URL: https://www.mrelectricalworks.in
       COOKIE_SECURE: "false"
       EMAIL_PROVIDER: console
       STORAGE_DIR: /data/storage
@@ -43,6 +44,7 @@ services:
       context: ./apps/web
       args:
         NEXT_PUBLIC_APP_NAME: OfferLater
+        NEXT_PUBLIC_VERIFY_BASE_URL: https://www.mrelectricalworks.in
     container_name: offerlater-web
     profiles: ["full"]
     depends_on:
@@ -50,6 +52,7 @@ services:
     environment:
       API_URL: http://api:8000
       NEXT_PUBLIC_APP_NAME: OfferLater
+      NEXT_PUBLIC_VERIFY_BASE_URL: https://www.mrelectricalworks.in
     ports:
       - "3000:3000"
 
