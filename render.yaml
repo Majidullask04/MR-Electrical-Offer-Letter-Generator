@@ -24,7 +24,7 @@ services:
       - key: FRONTEND_URL
         value: https://mr-electrical-offer-letter-generator.vercel.app
       - key: PUBLIC_VERIFY_BASE_URL
-        value: https://mr-electrical-offer-letter-generator.vercel.app
+        value: https://www.mrelectricalworks.in
       - key: CORS_ORIGINS
         value: https://mr-electrical-offer-letter-generator.vercel.app
       - key: STORAGE_DIR

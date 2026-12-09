@@ -82,11 +82,19 @@ def test_verify_rejects_wrong_version(sample_payload):
 
 
 def test_public_base_url_used_for_verification_url(monkeypatch):
-    s = Settings(public_verify_base_url="https://www.mrelectricalworks.in")
-    monkeypatch.setattr(sv.settings, "public_verify_base_url", s.public_verify_base_url)
+    monkeypatch.setenv("PUBLIC_VERIFY_BASE_URL", "https://www.mrelectricalworks.in/")
     url = sv.verification_url("abc123")
-    assert url.startswith("https://www.mrelectricalworks.in/verify/")
-    assert url.endswith("/verify/abc123")
+    assert url == "https://www.mrelectricalworks.in/verify/abc123"
+    assert "localhost:3000" not in url
+
+    monkeypatch.delenv("PUBLIC_VERIFY_BASE_URL", raising=False)
+    monkeypatch.setenv("NEXT_PUBLIC_VERIFY_BASE_URL", "https://portal.mrelectricalworks.in/")
+    assert sv.verification_url("abc123") == "https://portal.mrelectricalworks.in/verify/abc123"
+
+    monkeypatch.delenv("NEXT_PUBLIC_VERIFY_BASE_URL", raising=False)
+    s = Settings(public_verify_base_url="https://www.mrelectricalworks.in/")
+    monkeypatch.setattr(sv.settings, "public_verify_base_url", s.public_verify_base_url)
+    assert sv.verification_url("abc123") == "https://www.mrelectricalworks.in/verify/abc123"
 
 
 def test_build_token_from_offer_snapshot(sample_payload):
@@ -175,3 +183,41 @@ def test_stateless_endpoint_marks_expired_token(client, sample_payload):
     assert body["verdict"] == "EXPIRED"
     assert body["record"] is not None
     assert body["record"]["offer_id"] == sample_payload["id"]
+
+
+def test_generated_offer_and_preview_never_use_localhost_verify_url(admin_client, db_session):
+    import uuid
+
+    from app.models import Offer
+    from tests.helpers import post
+
+    issued = post(
+        admin_client,
+        "/api/v1/generator/offers",
+        json={
+            "full_name": "Live Domain Candidate",
+            "job_title": "Electrical Technician",
+            "joining_date": "2026-12-22",
+            "work_location": "Patancheru, Hyderabad",
+            "monthly_salary": 24000,
+            "issue_immediately": True,
+        },
+    )
+    assert issued.status_code == 201, issued.text
+    body = issued.json()
+    verif_url = body["verification_url"]
+    assert verif_url.startswith("https://www.mrelectricalworks.in/verify/")
+    assert "localhost:3000" not in verif_url
+
+    offer_row = db_session.get(Offer, uuid.UUID(body["offer"]["id"]))
+    assert offer_row is not None
+    revision = offer_row.current_revision
+    assert revision is not None
+    assert revision.snapshot["verification"]["url"] == verif_url
+    assert revision.snapshot["verification"]["qr_data_uri"].startswith("data:image/svg+xml;base64,")
+    assert "https://www.mrelectricalworks.in/verify/" in revision.rendered_html
+    assert "http://localhost:3000" not in revision.rendered_html
+
+    pdf_resp = admin_client.get(f"/api/v1/offers/{body['offer']['id']}/pdf")
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.content[:4] == b"%PDF"

@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     # PUBLIC_VERIFY_BASE_URL: public origin used for QR/PDF verification links
     # (e.g. https://www.mrelectricalworks.in). Never embed localhost here.
     offer_signing_secret: str = "dev-only-offer-signing-secret-change-me-32"
-    public_verify_base_url: str = "http://localhost:3000"
+    public_verify_base_url: str = "https://www.mrelectricalworks.in"
 
     database_url: str = (
         "postgresql+psycopg://offerlater:offerlater_dev@localhost:5433/offerlater"

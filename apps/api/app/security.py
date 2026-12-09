@@ -1,4 +1,5 @@
 import hashlib
+import os
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -80,7 +81,13 @@ def generate_verification_token() -> tuple[str, str]:
 
 
 def verification_url(raw_token: str) -> str:
-    return f"{settings.public_verify_base_url.rstrip('/')}/verify/{raw_token}"
+    base = (
+        os.getenv("PUBLIC_VERIFY_BASE_URL")
+        or os.getenv("NEXT_PUBLIC_VERIFY_BASE_URL")
+        or settings.public_verify_base_url
+        or "https://www.mrelectricalworks.in"
+    ).strip().rstrip("/")
+    return f"{base}/verify/{raw_token.lstrip('/')}"
 
 
 def sha256_bytes(data: bytes) -> str:

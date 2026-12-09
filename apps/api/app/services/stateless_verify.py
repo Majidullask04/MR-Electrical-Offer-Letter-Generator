@@ -19,6 +19,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 from datetime import date, datetime
 from typing import Any
 
@@ -180,10 +181,28 @@ def build_signed_token_from_snapshot(snapshot: dict[str, Any]) -> str:
     return sign_payload(payload)
 
 
+def get_public_verify_base_url() -> str:
+    """Resolve the public verification base URL, stripping any trailing slash.
+
+    Prioritizes ``PUBLIC_VERIFY_BASE_URL`` (then ``NEXT_PUBLIC_VERIFY_BASE_URL``)
+    from the environment before falling back to ``settings.public_verify_base_url``
+    so generated PDFs and QR codes never fall back to localhost.
+    """
+    env_url = (
+        os.getenv("PUBLIC_VERIFY_BASE_URL")
+        or os.getenv("NEXT_PUBLIC_VERIFY_BASE_URL")
+        or ""
+    ).strip()
+    if env_url:
+        return env_url.rstrip("/")
+    configured = (settings.public_verify_base_url or "").strip().rstrip("/")
+    return configured or "https://www.mrelectricalworks.in"
+
+
 def verification_url(raw_token: str) -> str:
     """Public verification URL using the configured public base origin."""
-    base = settings.public_verify_base_url.rstrip("/")
-    return f"{base}/verify/{raw_token}"
+    base = get_public_verify_base_url()
+    return f"{base}/verify/{raw_token.lstrip('/')}"
 
 
 def build_signed_token_from_offer(
