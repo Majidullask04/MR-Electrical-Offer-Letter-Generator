@@ -32,6 +32,9 @@ class VerifyRecordOut(BaseModel):
     candidate_name: str
     designation: str
     department: str | None = None
+    employment_type: str | None = None
+    work_location: str | None = None
+    reporting_manager: str | None = None
     issue_date: datetime | None = None
     joining_date: date | None = None
     expires_at: datetime | None = None

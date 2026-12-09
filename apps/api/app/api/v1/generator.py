@@ -8,7 +8,7 @@ from app.models import ApprovalRecord, ApprovalStatus, Candidate, Offer, OfferSt
 from app.schemas.offer import OfferPreviewResponse, TrainingIncrementPolicy
 from app.schemas.verify import GeneratorOfferRequest
 from app.security import ROLE_HIRING_MANAGER, ROLE_SUPER_ADMIN
-from app.services import documents, offers as offer_service
+from app.services import documents, offers as offer_service, stateless_verify
 from app.services.audit import record_audit
 
 router = APIRouter(prefix="/generator", tags=["offer generator"])
@@ -134,7 +134,7 @@ def preview_generated_offer(payload: GeneratorOfferRequest, db: DbSession, user:
         work_location=data["employment"]["work_location"],
     )
     preview_id = f"{company.official_offer_prefix}/{now.year}/PREVIEW"
-    preview_qr = documents.make_qr_data_uri(f"https://www.knightsky.in/verify/preview")
+    preview_qr = documents.make_qr_data_uri(stateless_verify.verification_url("preview"))
     snapshot = offer_service._build_snapshot(
         offer_number="DRAFT-PREVIEW",
         official_number=preview_id,

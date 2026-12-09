@@ -17,9 +17,13 @@ services:
         value: production
       - key: SECRET_KEY
         generateValue: true
+      - key: OFFER_SIGNING_SECRET
+        generateValue: true
       - key: COOKIE_SECURE
         value: "true"
       - key: FRONTEND_URL
+        value: https://mr-electrical-offer-letter-generator.vercel.app
+      - key: PUBLIC_VERIFY_BASE_URL
         value: https://mr-electrical-offer-letter-generator.vercel.app
       - key: CORS_ORIGINS
         value: https://mr-electrical-offer-letter-generator.vercel.app

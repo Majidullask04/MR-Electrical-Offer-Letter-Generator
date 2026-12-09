@@ -15,12 +15,12 @@ from app.services import offers as offer_service
 router = APIRouter(tags=["administration"])
 
 
-@router.get("/audit-logs", response_model=Page[dict])
 def _like_term(value: str) -> str:
     escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
 
 
+@router.get("/audit-logs", response_model=Page[dict])
 def list_audit_logs(
     db: DbSession,
     user: SuperAdmin,
@@ -116,7 +116,7 @@ def outbox_email_html(
         headers={
             "Content-Security-Policy": (
                 "default-src 'none'; style-src 'unsafe-inline'; img-src data: https:; "
-                f"font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self' {settings.frontend_origin}"
+                "font-src data:; base-uri 'none'; form-action 'none'"
             ),
             "Cache-Control": "private, no-store",
         },

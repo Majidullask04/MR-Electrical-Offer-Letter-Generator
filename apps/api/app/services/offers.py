@@ -34,7 +34,7 @@ from app.security import (
     sha256_bytes,
     verification_url,
 )
-from app.services import documents
+from app.services import documents, stateless_verify
 from app.services.audit import record_audit
 from app.services.documents import DocumentError, format_date
 from app.services.notifications import (
@@ -729,14 +729,25 @@ def issue_offer(
 
     company = get_company(db)
     raw_token, token_hash = generate_offer_token()
-    raw_verif_token, verif_token_hash = generate_verification_token()
-    verif_url = verification_url(raw_verif_token)
-    qr_data_uri = documents.make_qr_data_uri(verif_url)
     official_number = next_official_offer_number(db, company)
 
     now = datetime.now(UTC)
     expires_at = now + timedelta(days=offer.validity_days)
     revision_number = offer.draft_revision_number
+
+    # Stateless HMAC-signed verification token embedded in the QR/PDF link.
+    # The signature proves authenticity without a database lookup; hashing this
+    # exact signed token into OfferVerification keeps DB lifecycle/PDF-hash checks
+    # working seamlessly alongside zero-DB stateless verification.
+    signed_verif_token = stateless_verify.build_signed_token_from_offer(
+        offer,
+        official_number=official_number,
+        issued_at=now,
+        expires_at=expires_at,
+    )
+    verif_token_hash = hash_offer_token(signed_verif_token)
+    verif_url = stateless_verify.verification_url(signed_verif_token)
+    qr_data_uri = documents.make_qr_data_uri(verif_url)
     snapshot = _snapshot_for_offer(
         db,
         offer,

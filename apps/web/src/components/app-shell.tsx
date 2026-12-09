@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Search,
   Settings,
   ShieldCheck,
   Users,
@@ -23,6 +24,7 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { ChangePasswordDialog } from "@/components/change-password-dialog";
+import { CommandPalette, COMMAND_PALETTE_EVENT } from "@/components/command-palette";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -128,6 +130,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(COMMAND_PALETTE_EVENT))}
+              aria-label="Quick search, press Command K"
+              className="hidden h-9 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-rule)] bg-[var(--color-sheet)] pl-2.5 pr-1.5 text-[13px] text-[var(--color-muted)] transition-[border-color,color] duration-[var(--dur-micro)] hover:border-[var(--color-rule-2)] hover:text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] min-[68rem]:inline-flex"
+            >
+              <Search size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span className="hidden min-[80rem]:inline">Search</span>
+              <kbd className="mono rounded-[var(--radius-tag)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--color-muted)]">
+                ⌘K
+              </kbd>
+            </button>
+
             <NotificationsMenu attention={attention} />
 
             <DropdownMenu>
@@ -206,6 +221,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </footer>
 
       <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
+      <CommandPalette />
     </div>
   );
 }

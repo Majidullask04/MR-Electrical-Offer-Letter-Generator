@@ -87,16 +87,15 @@ AnyStaff = Annotated[
 
 def client_ip(request: Request) -> str | None:
     forwarded = request.headers.get("x-forwarded-for")
-    if forwarded and settings.trusted_proxy_count > 0:
-        parts = [part.strip() for part in forwarded.split(",")]
-        # Each trusted proxy appends the originating IP on the right, so the
-        # rightmost TRUSTED_PROXY_COUNT values are trusted hop addresses. Skip
-        # them to expose the genuine client IP (ignoring spoofed leftmost hops).
-        index = len(parts) - settings.trusted_proxy_count - 1
-        index = max(0, min(index, len(parts) - 1))
-        client = parts[index] if parts else None
-        if client:
-            return client
+    n = settings.trusted_proxy_count
+    if forwarded and n > 0:
+        parts = [part.strip() for part in forwarded.split(",") if part.strip()]
+        # Each trusted proxy appends one entry to X-Forwarded-For; the last
+        # proxy is the socket peer (never in the header). The genuine client
+        # is therefore the entry `n` places from the right. Indexing from the
+        # right keeps attacker-supplied leftmost hops out of the decision.
+        if len(parts) >= n:
+            return parts[-n]
     return request.client.host if request.client else None
 
 
