@@ -36,3 +36,4 @@ apps/api/storage/
 # Logs
 *.log
 npm-debug.log*
+.audit-shots/

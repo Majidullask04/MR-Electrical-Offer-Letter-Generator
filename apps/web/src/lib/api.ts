@@ -337,8 +337,15 @@ export const api = {
       request<OfferIssueResult>("/generator/offers", { method: "POST", body: payload }),
   },
   verify: {
+    /**
+     * Verify a token. If the token carries the stateless HMAC signature we use
+     * the /stateless endpoint (no database); otherwise fall back to the DB-aware
+     * lookup for legacy random tokens.
+     */
     byToken: (token: string) =>
-      request<VerifyResult>(`/public/verify/token/${encodeURIComponent(token)}`),
+      token.includes(".")
+        ? request<VerifyResult>(`/public/verify/stateless/${encodeURIComponent(token)}`)
+        : request<VerifyResult>(`/public/verify/token/${encodeURIComponent(token)}`),
     lookup: (payload: {
       offer_id: string;
       candidate_email?: string;

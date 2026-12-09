@@ -80,7 +80,7 @@ def generate_verification_token() -> tuple[str, str]:
 
 
 def verification_url(raw_token: str) -> str:
-    return f"{settings.frontend_url.rstrip('/')}/verify/{raw_token}"
+    return f"{settings.public_verify_base_url.rstrip('/')}/verify/{raw_token}"
 
 
 def sha256_bytes(data: bytes) -> str:

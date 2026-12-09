@@ -476,6 +476,9 @@ export interface VerifyRecord {
   candidate_name: string;
   designation: string;
   department: string | null;
+  employment_type?: string | null;
+  work_location?: string | null;
+  reporting_manager?: string | null;
   issue_date: string | null;
   joining_date: string | null;
   expires_at: string | null;

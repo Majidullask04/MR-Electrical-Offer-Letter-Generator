@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     backend_url: str = "http://localhost:8000"
     cors_origins: str = "http://localhost:3000"
 
+    # Stateless offer verification signing.
+    # OFFER_SIGNING_SECRET: 32+ byte secret; REQUIRED and enforced in production.
+    # PUBLIC_VERIFY_BASE_URL: public origin used for QR/PDF verification links
+    # (e.g. https://www.mrelectricalworks.in). Never embed localhost here.
+    offer_signing_secret: str = "dev-only-offer-signing-secret-change-me-32"
+    public_verify_base_url: str = "http://localhost:3000"
+
     database_url: str = (
         "postgresql+psycopg://offerlater:offerlater_dev@localhost:5433/offerlater"
     )
@@ -80,6 +87,21 @@ class Settings(BaseSettings):
             if not self.secret_key or len(self.secret_key) < 32 or self.secret_key == DEFAULT_SECRET_KEY:
                 raise ValueError(
                     "secret_key must be replaced with a value of at least 32 characters in production."
+                )
+            if (
+                not self.offer_signing_secret
+                or len(self.offer_signing_secret) < 32
+                or self.offer_signing_secret == "dev-only-offer-signing-secret-change-me-32"
+            ):
+                raise ValueError(
+                    "offer_signing_secret must be set to a value of at least 32 characters in production."
+                )
+            normalized_verify_url = (self.public_verify_base_url or "").strip().lower()
+            if not normalized_verify_url or normalized_verify_url.startswith(
+                ("http://localhost", "https://localhost", "http://127.0.0.1", "https://127.0.0.1")
+            ):
+                raise ValueError(
+                    "public_verify_base_url must be a real public origin (not localhost) in production."
                 )
             if not self.seed_admin_password or self.seed_admin_password == DEFAULT_SEED_ADMIN_PASSWORD:
                 raise ValueError("seed_admin_password must be changed from the default in production.")

@@ -269,9 +269,9 @@ export function CompanySettings({ canEdit }: { canEdit: boolean }) {
       noValidate
     >
       <div className="rounded-[var(--radius-control)] border border-[var(--color-rule)] border-l-[3px] border-l-[var(--color-cool)] bg-[var(--color-cool-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--color-ink-2)]">
-        <strong className="font-semibold">Company facts come from the public site.</strong> GST, CIN
-        and legal policy text are deliberately blank until the company supplies them. Never fill
-        them with invented values; every field here is editable.
+        <strong className="font-semibold">Company facts are on file.</strong> GSTIN, LLP and
+        Udyam details are seeded from the company&apos;s verified registration data; confirm them
+        against statutory records before issuing and keep every field editable here.
       </div>
 
       <section aria-labelledby="identity-heading" className="flex flex-col gap-4">
@@ -342,7 +342,7 @@ export function CompanySettings({ canEdit }: { canEdit: boolean }) {
         <SectionHeading
           id="registrations-heading"
           title="Registrations"
-          description="Only the Udyam number is published. GST and CIN stay blank until the company provides them."
+          description="Udyam, GSTIN and LLP numbers print in the offer footer manifest. Confirm each against statutory records before issuing."
         />
         <div className="grid gap-x-5 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Udyam number" htmlFor="company-udyam" error={form.formState.errors.udyam_number?.message}>

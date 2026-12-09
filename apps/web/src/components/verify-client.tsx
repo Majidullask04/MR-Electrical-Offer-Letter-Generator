@@ -91,6 +91,18 @@ export function VerificationVerdictCard({ result }: { result: VerifyResult }) {
               label="Joining date"
               value={formatDateLong(result.record.joining_date)}
             />
+            {result.record.work_location ? (
+              <RecordField
+                label="Work location"
+                value={result.record.work_location}
+              />
+            ) : null}
+            {result.record.reporting_manager ? (
+              <RecordField
+                label="Reporting manager"
+                value={result.record.reporting_manager}
+              />
+            ) : null}
             <div className="flex flex-col gap-1 border-t border-[var(--color-rule)] pt-3">
               <dt className="text-xs text-[var(--color-muted)]">Lifecycle status</dt>
               <dd className="mt-0.5">
@@ -284,7 +296,7 @@ export function VerifyChrome({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <span className="mono text-[10px] text-[var(--color-muted)]">
-            knightsky.in · Patancheru
+            mrelectricalworks.in · Patancheru
           </span>
         </div>
       </header>

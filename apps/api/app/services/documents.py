@@ -665,6 +665,8 @@ def build_render_context(snapshot: dict[str, Any], *, for_pdf: bool) -> dict[str
         "company_email": company.get("email") or "",
         "company_website": company.get("website") or "",
         "company_udyam": company.get("udyam_number") or "",
+        "company_gst": company.get("gst_number") or "",
+        "company_cin": company.get("cin_number") or "",
         "signature_image_data": company.get("signature_image_data") or "",
         "seal_image_data": company.get("seal_image_data") or "",
         "candidate_name": candidate.get("full_name"),

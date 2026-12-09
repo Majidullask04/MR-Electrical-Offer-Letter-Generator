@@ -4,6 +4,7 @@ from app.deps import DbSession
 from app.rate_limit import limiter
 from app.schemas.verify import VerifyLookupRequest, VerifyResultOut
 from app.services import verification as verification_service
+from app.services import stateless_verify
 
 router = APIRouter(prefix="/public/verify", tags=["verification"])
 
@@ -14,6 +15,13 @@ MAX_PDF_UPLOAD_BYTES = 10 * 1024 * 1024
 @limiter.limit("60/minute")
 def verify_token(token: str, request: Request, db: DbSession):
     return verification_service.verify_by_token(db, token)
+
+
+@router.get("/stateless/{token}", response_model=VerifyResultOut)
+@limiter.limit("120/minute")
+def verify_stateless(token: str, request: Request):
+    """Verify a signed token purely from its HMAC signature - no database required."""
+    return verification_service.verify_stateless_token(token)
 
 
 @router.post("/lookup", response_model=VerifyResultOut)

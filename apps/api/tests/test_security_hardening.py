@@ -29,6 +29,8 @@ from tests.helpers import create_candidate, create_offer, move_to_issued, patch,
 def _production_env(monkeypatch):
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("SECRET_KEY", "super-secure-production-secret-key-32chars")
+    monkeypatch.setenv("OFFER_SIGNING_SECRET", "super-secure-offer-signing-secret-32chars")
+    monkeypatch.setenv("PUBLIC_VERIFY_BASE_URL", "https://www.mrelectricalworks.in")
     monkeypatch.setenv("SEED_ADMIN_PASSWORD", "Strong!Admin#2026-NotDefault")
     monkeypatch.setenv("EMAIL_PROVIDER", "smtp")
 
@@ -65,6 +67,28 @@ def test_production_allows_hardened_config(monkeypatch):
     _production_env(monkeypatch)
     cfg = Settings()
     assert cfg.is_production
+
+
+def test_production_rejects_default_or_short_offer_signing_secret(monkeypatch):
+    _production_env(monkeypatch)
+    monkeypatch.delenv("OFFER_SIGNING_SECRET", raising=False)
+    with pytest.raises(ValueError, match="offer_signing_secret"):
+        Settings()
+
+    monkeypatch.setenv("OFFER_SIGNING_SECRET", "short")
+    with pytest.raises(ValueError, match="offer_signing_secret"):
+        Settings()
+
+
+def test_production_rejects_localhost_public_verify_base_url(monkeypatch):
+    _production_env(monkeypatch)
+    monkeypatch.setenv("PUBLIC_VERIFY_BASE_URL", "http://localhost:3000")
+    with pytest.raises(ValueError, match="public_verify_base_url"):
+        Settings()
+
+    monkeypatch.setenv("PUBLIC_VERIFY_BASE_URL", "http://127.0.0.1:3000")
+    with pytest.raises(ValueError, match="public_verify_base_url"):
+        Settings()
 
 
 # ---------------------------------------------------------------------------
@@ -106,7 +130,11 @@ def test_logout_invalidates_previous_token(admin_client, db_session):
     old_token = client.cookies.get(settings.session_cookie)
     assert old_token
     tv_before = jwt.decode(
-        old_token, settings.secret_key, algorithms=["HS256"], options={"verify_exp": False}
+        old_token,
+        settings.secret_key,
+        algorithms=["HS256"],
+        audience="offerlater-web",
+        options={"verify_exp": False},
     )["tv"]
 
     response = post(client, "/api/v1/auth/logout")
@@ -207,7 +235,9 @@ def _request(headers: dict[str, str], client_host: str = "10.0.0.5"):
 
 def test_client_ip_skips_trusted_proxy(monkeypatch):
     monkeypatch.setattr(settings, "trusted_proxy_count", 1)
-    request = _request({"x-forwarded-for": "203.0.113.9, 10.0.0.1"})
+    # One trusted proxy appended the real client; the attacker-supplied
+    # "6.6.6.6" hop on the left must be ignored.
+    request = _request({"x-forwarded-for": "6.6.6.6, 203.0.113.9"})
     assert client_ip(request) == "203.0.113.9"
 
 

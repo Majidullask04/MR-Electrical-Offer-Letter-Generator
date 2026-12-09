@@ -1,6 +1,6 @@
 """Seed constants.
 
-Published company facts were read from https://www.knightsky.in/ on 2026-11-25.
+Published company facts were read from https://www.mrelectricalworks.in/ on 2026-11-25.
 Everything here is editable in Company settings. The clause text is neutral
 starter copy for development, not legal advice; replace it with company-approved
 terms before issuing real offers.
@@ -10,7 +10,7 @@ COMPANY = {
     "name": "MR. ELECTRICAL WORKS",
     "legal_name": "MR. ELECTRICAL WORKS",
     "tagline": "Turnkey Electrical Engineering & Contracting",
-    "website": "https://www.knightsky.in",
+    "website": "https://www.mrelectricalworks.in",
     "email": "mrelectricalworks02@gmail.com",
     "phone": "+91 85199 49762",
     "address_line1": "No. 83, Gokul Nagar",
@@ -20,8 +20,8 @@ COMPANY = {
     "postal_code": "502319",
     "country": "India",
     "udyam_number": "UDYAM-TS-25-0046549",
-    "gst_number": None,
-    "cin_number": None,
+    "gst_number": "36AABFZ7993C1ZR",
+    "cin_number": "AAI-4714",
     "logo_url": "/brand/logo.png",
     "primary_color": "#B35010",
     "accent_color": "#0E639C",
@@ -30,7 +30,9 @@ COMPANY = {
     "signatory_email": "mrelectricalworks02@gmail.com",
     "footer_note": (
         "Registered office: No. 83, Gokul Nagar, Patancheru, Hyderabad, Telangana 502319. "
-        "Udyam registration: UDYAM-TS-25-0046549."
+        "Turnkey Electrical Engineering & Contracting · Class-I Licensed Electrical Contractor. "
+        "Strategic partner: 2e Smart Solutions LLP (GSTIN 36AABFZ7993C1ZR · LLP AAI-4714). "
+        "Udyam registration: UDYAM-TS-25-0046549. www.mrelectricalworks.in"
     ),
     "offer_prefix": "MEW-OL",
     "default_validity_days": 14,

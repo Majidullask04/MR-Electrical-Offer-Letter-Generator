@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import CompanyProfile, OfferTemplate
 from app.seed_data import DEFAULT_TERMS, DEFAULT_TRAINING_POLICY
-from app.services import documents, offers as offer_service
+from app.services import documents, offers as offer_service, stateless_verify
 from app.services.offers import get_blocks, get_company
 
 
@@ -47,6 +47,7 @@ def sample_snapshot(db: Session, template: OfferTemplate) -> dict:
             "country": company.country,
             "udyam_number": company.udyam_number,
             "gst_number": company.gst_number,
+            "cin_number": company.cin_number,
             "signatory_name": company.signatory_name,
             "signatory_title": company.signatory_title,
             "signatory_email": company.signatory_email,
@@ -98,8 +99,8 @@ def sample_snapshot(db: Session, template: OfferTemplate) -> dict:
         },
         "blocks": blocks,
         "verification": {
-            "url": "https://www.knightsky.in/verify/sample-preview",
-            "qr_data_uri": documents.make_qr_data_uri("https://www.knightsky.in/verify/sample-preview"),
+            "url": stateless_verify.verification_url("sample-preview"),
+            "qr_data_uri": documents.make_qr_data_uri(stateless_verify.verification_url("sample-preview")),
         },
     }
 

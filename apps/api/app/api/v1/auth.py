@@ -96,7 +96,11 @@ def logout(response: Response, db: DbSession, request: Request):
     if token:
         try:
             payload = jwt.decode(
-                token, settings.secret_key, algorithms=["HS256"], options={"verify_exp": False}
+                token,
+                settings.secret_key,
+                algorithms=["HS256"],
+                audience="offerlater-web",
+                options={"verify_exp": False},
             )
             user = db.get(User, uuid.UUID(payload["sub"]))
             if user:
